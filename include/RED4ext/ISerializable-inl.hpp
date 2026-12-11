@@ -7,7 +7,7 @@
 #include <RED4ext/Memory/Allocators.hpp>
 #include <RED4ext/RTTITypes.hpp>
 #include <RED4ext/Relocation.hpp>
-#include <RED4ext/SpinLock.hpp>
+#include <RED4ext/SharedSpinLock.hpp>
 
 RED4EXT_INLINE RED4ext::ISerializable::ISerializable()
 {
@@ -27,7 +27,9 @@ RED4EXT_INLINE RED4ext::ISerializable::~ISerializable()
         using func_t = void* (*)(void*, void*, const uint64_t*);
         static UniversalRelocFunc<func_t> erase(Detail::AddressHashes::ISerializable_Registry_Erase);
 
-        auto lock = reinterpret_cast<SpinLock*>(storage);
+        // The registry's lock is a shared (reader/writer) spin lock: the game takes it exclusively here
+        // (0 -> -1) and shared elsewhere (count + 1). A plain SpinLock writes 1, which reads as "one reader".
+        auto lock = reinterpret_cast<SharedSpinLock*>(storage);
         lock->Lock();
 
         uint8_t result[0x28];
