@@ -7,7 +7,7 @@
 #include <RED4ext/Memory/Allocators.hpp>
 #include <RED4ext/RTTITypes.hpp>
 #include <RED4ext/Relocation.hpp>
-#include <RED4ext/SharedSpinLock.hpp>
+#include <RED4ext/SerializableMap.hpp>
 
 RED4EXT_INLINE RED4ext::ISerializable::ISerializable()
 {
@@ -18,26 +18,7 @@ RED4EXT_INLINE RED4ext::ISerializable::ISerializable()
 
 RED4EXT_INLINE RED4ext::ISerializable::~ISerializable()
 {
-    // Same as the game's inlined unregister: drop the ID from the global serializable registry.
-    static UniversalRelocPtr<uint8_t*> registry(Detail::AddressHashes::ISerializable_Registry);
-
-    auto storage = static_cast<uint8_t*>(registry);
-    if (storage[0x38])
-    {
-        using func_t = void* (*)(void*, void*, const uint64_t*);
-        static UniversalRelocFunc<func_t> erase(Detail::AddressHashes::ISerializable_Registry_Erase);
-
-        // The registry's lock is a shared (reader/writer) spin lock: the game takes it exclusively here
-        // (0 -> -1) and shared elsewhere (count + 1). A plain SpinLock writes 1, which reads as "one reader".
-        auto lock = reinterpret_cast<SharedSpinLock*>(storage);
-        lock->Lock();
-
-        uint8_t result[0x28];
-        const auto id = unk28;
-        erase(storage + 8, result, &id);
-
-        lock->Unlock();
-    }
+    SerializableMap::Get()->Unregister(unk28);
 }
 
 RED4EXT_INLINE RED4ext::CClass* RED4ext::ISerializable::GetType()
