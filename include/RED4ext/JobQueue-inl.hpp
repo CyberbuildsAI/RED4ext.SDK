@@ -167,8 +167,14 @@ RED4EXT_INLINE void RED4ext::JobHandle::ReleaseInternalHandle()
 }
 
 RED4EXT_INLINE RED4ext::JobQueue::JobQueue(const JobGroup& aGroup)
-    : JobQueue(aGroup.params, aGroup.unk20->internal->unk10)
 {
+    using func_t = JobQueue* (*)(JobQueue*, uint8_t, uint8_t, uint64_t);
+    static UniversalRelocFunc<func_t> func(Detail::AddressHashes::JobQueue_ctor);
+
+    // As the game's own constructor from a group (2.50: 0x1402746D8): the second parameter is the param of the
+    // group's counter (internal + 0x21), not the group's params.unk01.
+    const auto parent = aGroup.unk20->internal;
+    func(this, aGroup.params.unk00, parent->params.unk00, parent->unk10);
     unk20 = aGroup.unk20;
 }
 
