@@ -50,9 +50,7 @@ struct SerializableMap
 
         aOut.Reserve(map.size);
 
-        map.ForEach([&aOut](auto aID, auto& aObject) {
-            aOut.PushBack(aObject);
-        });
+        map.ForEach([&aOut](auto, auto& aObject) { aOut.PushBack(aObject); });
     }
 
     static SerializableMap* Get()
@@ -69,4 +67,4 @@ RED4EXT_ASSERT_SIZE(SerializableMap, 0x40);
 RED4EXT_ASSERT_OFFSET(SerializableMap, lock, 0x0);
 RED4EXT_ASSERT_OFFSET(SerializableMap, map, 0x8);
 RED4EXT_ASSERT_OFFSET(SerializableMap, enabled, 0x38);
-}
+} // namespace RED4ext
